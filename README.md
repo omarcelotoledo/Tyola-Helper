@@ -9,3 +9,5 @@ Projeto de escola (trabalho de inglês: invenções que ainda não existem) feit
 - Toque na tela pra falar com ela (no Safari o microfone funciona direto).
 - Menu ☰: modo apresentação, emoções, passeio (mBot), timer, idioma, formato iPhone 8.
 - A chave de API da Tyola+ é colada no menu e fica salva só no aparelho; ela nunca vai pro código.
+
+**Jarvis:** https://omarcelotoledo.github.io/Tyola-Helper/jarvis/ — assistente que ouve (diga "Jarvis"), fala e vê pela câmera ou pela tela do PC. Usa a mesma chave da Tyola.

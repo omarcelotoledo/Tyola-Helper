@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#071215">
+<title>JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#071215;--bg2:#0c1d22;--line:#1c3a42;--ink:#e9f6f8;--mute:#7fa3ab;--ice:#62d8f5;--ice2:#1f6f85;--hot:#ff6a3d;--ok:#8ef0b5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 45%,#0e2a31 0%,var(--bg) 62%);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hud{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+/* grade de fundo */
+.hud::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 50%,#000 10%,transparent 70%)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;position:relative;z-index:2}
+.brand h1{font:700 clamp(30px,5vw,46px)/1 "Chakra Petch",sans-serif;margin:0;letter-spacing:.12em;color:var(--ice)}
+.brand .sub{font:600 13px/1.3 "Chakra Petch",sans-serif;color:var(--mute);margin-top:6px}
+#clock{font:600 clamp(22px,3.4vw,34px)/1 "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums}
+#date{color:var(--mute);font-size:14px;margin-top:4px}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.eye{position:relative;width:clamp(150px,24vw,260px);aspect-ratio:4/3;border:1px solid var(--ice2);background:#020809;display:none;overflow:hidden}
+.eye.on{display:block}
+.eye video{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.7) contrast(1.05)}
+.eye.mirror video{transform:scaleX(-1)}
+.eye::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--ice);opacity:.55;box-shadow:0 0 12px var(--ice);animation:scan 3s linear infinite}
+.eye .tag{position:absolute;left:6px;top:4px;font:600 12px "Chakra Petch",sans-serif;color:var(--ice);text-shadow:0 0 4px #000}
+.eye .tag b{color:var(--hot)}
+.eye.flash{outline:2px solid var(--ice);outline-offset:-2px}
+@keyframes scan{from{top:0}to{top:100%}}
+#chips{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chip{border:1px solid var(--hot);color:var(--hot);padding:4px 12px;font:600 14px "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums;background:rgba(7,18,21,.7)}
+/* núcleo */
+.center{display:grid;place-items:center;position:relative;min-height:0}
+#orb{width:min(58vmin,520px);height:auto;max-height:100%;aspect-ratio:1;overflow:visible}
+#orb .ring{transform-origin:200px 200px;transform-box:view-box}
+#orb .a{animation:spin 30s linear infinite}#orb .b{animation:spin 18s linear infinite reverse}#orb .c{animation:spin 60s linear infinite}#orb .d{animation:spin 9s linear infinite reverse}
+#orb .core{transform-origin:200px 200px;transform-box:view-box;transition:transform .08s}
+#orb .tint{transition:stroke .4s,fill .4s}
+body[data-s=pensando] #orb .a{animation-duration:2.5s}body[data-s=pensando] #orb .b{animation-duration:1.6s}body[data-s=pensando] #orb .d{animation-duration:1s}
+body[data-s=ouvindo] #orb .tint{stroke:var(--hot)}body[data-s=ouvindo] #orb .tintf{fill:var(--hot)}
+body[data-s=dormindo] #orb{opacity:.45}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#orb .ring{animation:none!important}}
+#state{position:absolute;bottom:4%;font:600 14px "Chakra Petch",sans-serif;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+/* legendas */
+.subs{text-align:center;position:relative;z-index:2;padding:8px 0 12px;min-height:6.2em}
+#you{color:var(--mute);font-size:16px;min-height:1.45em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reply{font:600 clamp(19px,2.6vw,26px)/1.3 "Chakra Petch",sans-serif;max-width:46ch;margin:6px auto 0;color:var(--ink);text-wrap:balance}
+/* barra */
+.bar{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+.btn{min-width:56px;height:56px;border-radius:28px;border:1px solid var(--line);background:rgba(12,29,34,.85);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;font:600 14px "Chakra Petch",sans-serif;letter-spacing:.06em}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.on{border-color:var(--ice);color:var(--ice);box-shadow:0 0 0 1px var(--ice) inset}
+.btn.hot{border-color:var(--hot);color:var(--hot);box-shadow:0 0 0 1px var(--hot) inset}
+.btn[hidden]{display:none}
+@media(max-width:640px){.btn .lb{display:none}.btn{padding:0;width:56px}}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#typer{display:none;gap:8px;max-width:720px;margin:0 auto 10px;width:100%;position:relative;z-index:2}
+#typer.on{display:flex}
+#q{flex:1;height:50px;border-radius:25px;border:1px solid var(--ice2);background:var(--bg2);padding:0 18px;font-size:16px;-webkit-user-select:text;user-select:text}
+/* telas */
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(3,9,11,.86);display:none;place-items:center;padding:20px;overflow-y:auto}
+.sheet.on{display:grid}
+.card{background:var(--bg2);border:1px solid var(--line);width:min(560px,100%);padding:24px;-webkit-user-select:text;user-select:text}
+.card h2{font:700 26px/1.1 "Chakra Petch",sans-serif;margin:0 0 6px;color:var(--ice)}
+.card p{color:var(--mute);margin:0 0 16px;font-size:15px}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.card input,.card select,.card textarea{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
+.card textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.row .btn{height:48px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin-top:14px}
+.chk input{width:22px;height:22px;min-height:0}
+#keyMsg{font-size:14px;margin-top:10px;min-height:1.4em}
+.go{display:grid;place-items:center;text-align:center;gap:18px}
+.go .big{width:150px;height:150px;border-radius:50%;border:2px solid var(--ice);background:radial-gradient(circle,#123a44,#071215);color:var(--ice);font:700 22px "Chakra Petch",sans-serif;letter-spacing:.15em;box-shadow:0 0 40px rgba(98,216,245,.35)}
+.go p{color:var(--mute);max-width:40ch;margin:0}
+#logList{max-height:50vh;overflow-y:auto;font-size:15px;display:flex;flex-direction:column;gap:8px}
+#logList div{padding:8px 10px;border-left:2px solid var(--ice2);white-space:pre-wrap}
+#logList div.u{border-color:var(--hot);color:var(--mute)}
+</style>
+</head>
+<body data-s="dormindo">
+<div class="hud">
+  <div class="top">
+    <div class="brand">
+      <h1>JARVIS</h1>
+      <div class="sub" id="mode">SISTEMA EM ESPERA</div>
+    </div>
+    <div class="right">
+      <div style="text-align:right"><div id="clock">--:--</div><div id="date"></div></div>
+      <div class="eye" id="eye"><video id="vid" playsinline muted autoplay></video><span class="tag" id="eyeTag"><b>●</b> VISÃO</span></div>
+      <div id="chips"></div>
+    </div>
+  </div>
+
+  <div class="center">
+    <svg id="orb" viewBox="0 0 400 400" aria-hidden="true">
+      <defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#bff3ff"/><stop offset=".45" stop-color="#62d8f5"/><stop offset="1" stop-color="#62d8f5" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="200" cy="200" r="196" fill="none" stroke="#1c3a42" stroke-width="1"/>
+      <g class="ring c"><circle class="tint" cx="200" cy="200" r="182" fill="none" stroke="#62d8f5" stroke-width="2" stroke-dasharray="1 9"/></g>
+      <g class="ring a"><circle class="tint" cx="200" cy="200" r="160" fill="none" stroke="#62d8f5" stroke-width="6" stroke-dasharray="120 30 20 30 60 40" opacity=".85"/></g>
+      <g class="ring b"><circle cx="200" cy="200" r="136" fill="none" stroke="#1f6f85" stroke-width="16" stroke-dasharray="40 14"/></g>
+      <g class="ring d"><circle class="tint" cx="200" cy="200" r="112" fill="none" stroke="#62d8f5" stroke-width="2" stroke-dasharray="70 20"/></g>
+      <g class="core" id="core">
+        <circle cx="200" cy="200" r="96" fill="url(#g)" opacity=".35"/>
+        <circle class="tint" cx="200" cy="200" r="70" fill="none" stroke="#62d8f5" stroke-width="3"/>
+        <g class="tint" stroke="#62d8f5" stroke-width="3" fill="none">
+          <path d="M200 140v-14M200 274v-14M140 200h-14M274 200h-14M158 158l-10-10M252 252l-10-10M242 158l10-10M148 252l10-10"/>
+        </g>
+        <circle class="tintf" cx="200" cy="200" r="40" fill="#62d8f5" opacity=".9"/>
+        <circle cx="200" cy="200" r="22" fill="#e9fbff"/>
+      </g>
+    </svg>
+    <div id="state">em espera</div>
+  </div>
+
+  <div class="subs">
+    <div id="you"></div>
+    <div id="reply">Toque em ATIVAR para acordar o sistema.</div>
+  </div>
+
+  <div>
+    <form id="typer"><input id="q" autocomplete="off" placeholder="Digite para o Jarvis…" enterkeyhint="send"><button class="btn on" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>
+    <div class="bar">
+      <button class="btn" id="bMic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lb">OUVIR</span></button>
+      <button class="btn" id="bCam"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg><span class="lb">CÂMERA</span></button>
+      <button class="btn" id="bFlip" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg><span class="lb">VIRAR</span></button>
+      <button class="btn" id="bScreen" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg><span class="lb">TELA</span></button>
+      <button class="btn" id="bType"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span class="lb">DIGITAR</span></button>
+      <button class="btn" id="bLog"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lb">REGISTRO</span></button>
+      <button class="btn" id="bCfg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lb">AJUSTES</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- tela de início -->
+<div class="sheet on" id="sGo">
+  <div class="go">
+    <button class="big" id="bGo">ATIVAR</button>
+    <p>Ele vai pedir o microfone e a câmera. Diga <b>"Jarvis"</b> antes de falar com ele, assim ele não responde ao vídeo que você está vendo.</p>
+  </div>
+</div>
+
+<!-- ajustes -->
+<div class="sheet" id="sCfg">
+  <form class="card" id="cfgForm">
+    <h2>Ajustes</h2>
+    <p>A chave fica salva só neste aparelho, nunca no código do site.</p>
+    <div class="row" style="margin-top:0"><button type="button" class="btn on" id="bTyola">Usar a chave da Tyola</button></div>
+    <label for="cProv">Cérebro</label>
+    <select id="cProv">
+      <option value="gemini">Google Gemini</option>
+      <option value="openai">Compatível com OpenAI (GitHub Models, Groq…)</option>
+      <option value="anthropic">Anthropic Claude</option>
+    </select>
+    <label for="cKey">Chave de API</label>
+    <input id="cKey" type="password" autocomplete="off" placeholder="Cole a chave aqui">
+    <label for="cModel">Modelo</label>
+    <input id="cModel" autocomplete="off">
+    <div id="baseWrap"><label for="cBase">Endereço (só para o compatível com OpenAI)</label><input id="cBase" autocomplete="off"></div>
+    <label for="cVoice">Voz</label>
+    <select id="cVoice"></select>
+    <label for="cRate">Velocidade da fala</label>
+    <input id="cRate" type="range" min="0.7" max="1.4" step="0.05">
+    <label class="chk"><input type="checkbox" id="cWake"> Só responder quando eu disser "Jarvis"</label>
+    <label for="cName">Como ele te chama</label>
+    <input id="cName" autocomplete="off" placeholder="senhor">
+    <div id="keyMsg"></div>
+    <div class="row">
+      <button class="btn on" type="submit">Salvar</button>
+      <button class="btn" type="button" id="bTest">Testar</button>
+      <button class="btn" type="button" id="bClose">Fechar</button>
+    </div>
+    <div class="row"><button class="btn hot" type="button" id="bForget">Apagar memória e notas</button></div>
+  </form>
+</div>
+
+<!-- registro -->
+<div class="sheet" id="sLog">
+  <div class="card">
+    <h2>Registro</h2>
+    <p>A conversa e as notas que ele guardou.</p>
+    <div id="logList"></div>
+    <div class="row"><button class="btn" type="button" id="bLogClose">Fechar</button></div>
+  </div>
+</div>
+
+<canvas id="cv" hidden></canvas>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PT='pt-BR';
+
+/* ---------- ajustes ---------- */
+const DEF={prov:'gemini',key:'',model:'gemini-flash-latest',base:'https://models.github.ai/inference/chat/completions',voice:'',rate:1.05,wake:true,name:'senhor'};
+const MODELDEF={gemini:'gemini-flash-latest',openai:'openai/gpt-4.1-mini',anthropic:'claude-haiku-5-5'};
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('jarvis.settings')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('jarvis.settings',JSON.stringify(S))}catch(e){}};
+let hist=[],notes=[];
+try{hist=JSON.parse(localStorage.getItem('jarvis.hist')||'[]');notes=JSON.parse(localStorage.getItem('jarvis.notes')||'[]')}catch(e){}
+const saveM=()=>{try{localStorage.setItem('jarvis.hist',JSON.stringify(hist.slice(-30)));localStorage.setItem('jarvis.notes',JSON.stringify(notes))}catch(e){}};
+
+function tyola(){
+  try{const t=JSON.parse(localStorage.getItem('tyola.settings')||'{}');if(!t.key||!t.key.trim())return null;
+    const m=t.model==='__custom'?(t.custom||'').trim():t.model;
+    if(t.provider==='anthropic')return{prov:'anthropic',key:t.key.trim(),model:m||MODELDEF.anthropic};
+    if(t.provider==='openai'){
+      if(/^AIza/.test(t.key.trim()))return{prov:'gemini',key:t.key.trim(),model:(m||'').replace(/^models\//,'').startsWith('gemini')?m.replace(/^models\//,''):MODELDEF.gemini};
+      return{prov:'openai',key:t.key.trim(),model:m||MODELDEF.openai,base:t.base||DEF.base};
+    }
+  }catch(e){}
+  return null;
+}
+if(!S.key){const t=tyola();if(t){Object.assign(S,t);saveS()}}
+
+/* ---------- interface ---------- */
+const reply=$('#reply'),you=$('#you'),stateEl=$('#state'),modeEl=$('#mode');
+function setS(s,label){document.body.dataset.s=s;stateEl.textContent=label||s}
+function modeText(){modeEl.textContent=!awake?'SISTEMA EM ESPERA':listenOn?(S.wake?'DIGA "JARVIS" PARA FALAR':'OUVINDO TUDO'):'MICROFONE DESLIGADO'}
+const clock=$('#clock'),dateEl=$('#date');
+function tickClock(){const d=new Date();clock.textContent=d.toLocaleTimeString(PT,{hour:'2-digit',minute:'2-digit'});dateEl.textContent=d.toLocaleDateString(PT,{weekday:'long',day:'numeric',month:'long'})}
+tickClock();
+
+/* ---------- voz (fala) ---------- */
+const synth=window.speechSynthesis;
+let voices=[];
+function loadVoices(){
+  if(!synth)return;voices=synth.getVoices().filter(v=>/^pt/i.test(v.lang));
+  const sel=$('#cVoice');sel.textContent='';
+  const o0=document.createElement('option');o0.value='';o0.textContent='Automática';sel.append(o0);
+  for(const v of voices){const o=document.createElement('option');o.value=v.voiceURI;o.textContent=v.name+' ('+v.lang+')';sel.append(o)}
+  sel.value=S.voice;
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+function pickVoice(){
+  if(S.voice){const v=voices.find(v=>v.voiceURI===S.voice);if(v)return v}
+  const br=voices.filter(v=>/pt.BR/i.test(v.lang));
+  return br.find(v=>/felipe|daniel|antonio|enhanced|premium|natural|google/i.test(v.name))||br[0]||voices[0]||null;
+}
+let speaking=false,pulseT=null;
+function speak(text){
+  return new Promise(res=>{
+    if(!synth||!text){startRec();res();return}
+    stopRec();
+    synth.cancel();
+    const parts=text.match(/[^.!?…]+[.!?…]*/g)||[text];
+    let i=0;speaking=true;setS('falando','falando');
+    const core=$('#core');
+    pulseT=setInterval(()=>{core.style.transform=`scale(${0.94+Math.random()*0.14})`},90);
+    const done=()=>{speaking=false;clearInterval(pulseT);core.style.transform='';setS(awake?'pronto':'dormindo',awake?'pronto':'em espera');startRec();res()};
+    const next=()=>{
+      if(i>=parts.length){done();return}
+      const u=new SpeechSynthesisUtterance(parts[i++].trim());
+      u.lang=PT;const v=pickVoice();if(v)u.voice=v;u.rate=+S.rate||1;u.pitch=0.92;
+      u.onend=next;u.onerror=next;synth.speak(u);
+    };
+    next();
+  });
+}
+function shutUp(){if(synth)synth.cancel()}
+
+/* ---------- ouvir ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listenOn=false,recRunning=false,armedUntil=0,restartT=null;
+const WAKE=/\b(jarvis|jarvi|djarvis|jarbas|jarves|járvis|jervis|chavis|jarviz)\b[,.!?]?/i;
+function buildRec(){
+  if(!SR)return null;
+  const r=new SR();r.lang=PT;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onstart=()=>{recRunning=true;if(!speaking&&!busy)setS('ouvindo-leve','ouvindo')};
+  r.onresult=e=>{
+    let fin='',inter='';
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else inter+=t}
+    if(inter){const hot=!S.wake||Date.now()<armedUntil||WAKE.test(inter);if(hot){setS('ouvindo','ouvindo');you.textContent='“'+inter.trim()+'”'}}
+    if(fin)heard(fin.trim());
+  };
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){listenOn=false;micBtn();reply.textContent='O microfone foi bloqueado. Libere nas configurações do navegador, ou use DIGITAR.'}};
+  r.onend=()=>{recRunning=false;if(listenOn&&!speaking&&!busy){clearTimeout(restartT);restartT=setTimeout(startRec,250)}};
+  return r;
+}
+function startRec(){if(!listenOn||speaking||recRunning||!rec)return;try{rec.start()}catch(e){}}
+function stopRec(){clearTimeout(restartT);if(rec&&recRunning){try{rec.abort()}catch(e){}}}
+function heard(text){
+  if(!text)return;
+  let t=text;
+  const awakeNow=Date.now()<armedUntil;
+  if(S.wake&&!awakeNow){
+    const m=t.match(WAKE);if(!m){if(document.body.dataset.s==='ouvindo')setS('pronto','pronto');return}
+    t=t.slice(m.index+m[0].length).trim();
+    if(t.replace(/[^\p{L}\p{N}]/gu,'').length<2){armedUntil=Date.now()+9000;you.textContent='';const a='Sim, '+(S.name||'senhor')+'?';reply.textContent=a;speak(a).then(()=>{armedUntil=Date.now()+9000});return}
+  }else t=t.replace(WAKE,'').trim();
+  if(t.length<2)return;
+  ask(t);
+}
+function micBtn(){$('#bMic').classList.toggle('on',listenOn);modeText()}
+$('#bMic').addEventListener('click',()=>{
+  if(!SR){reply.textContent='Este navegador não deixa sites ouvirem. Use o Safari no iPad ou o Chrome no PC, ou toque em DIGITAR.';return}
+  listenOn=!listenOn;micBtn();
+  if(listenOn){rec=rec||buildRec();startRec()}else{stopRec();setS('pronto','pronto')}
+});
+
+/* ---------- ver ---------- */
+let stream=null,facing='user',screenOn=false;
+const vid=$('#vid'),eye=$('#eye');
+async function camOn(){
+  camOff();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    vid.srcObject=stream;await vid.play().catch(()=>{});eye.classList.add('on');eye.classList.toggle('mirror',facing==='user');
+    $('#eyeTag').innerHTML='<b>●</b> VISÃO · CÂMERA';$('#bCam').classList.add('on');$('#bFlip').hidden=false;screenOn=false;$('#bScreen').classList.remove('on');
+  }catch(e){reply.textContent='Não consegui abrir a câmera. Libere a permissão e tente de novo.'}
+}
+function camOff(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null;eye.classList.remove('on');$('#bCam').classList.remove('on');$('#bScreen').classList.remove('on');$('#bFlip').hidden=true;screenOn=false}
+$('#bCam').addEventListener('click',()=>{if(stream&&!screenOn)camOff();else camOn()});
+$('#bFlip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';camOn()});
+if(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&!/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))$('#bScreen').hidden=false;
+$('#bScreen').addEventListener('click',async()=>{
+  if(screenOn){camOff();return}
+  try{camOff();stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:2},audio:false});
+    vid.srcObject=stream;await vid.play().catch(()=>{});eye.classList.add('on');eye.classList.remove('mirror');$('#eyeTag').innerHTML='<b>●</b> VISÃO · TELA';
+    screenOn=true;$('#bScreen').classList.add('on');stream.getVideoTracks()[0].onended=camOff;
+  }catch(e){}
+});
+function frame(){
+  if(!stream||!vid.videoWidth)return null;
+  const cv=$('#cv'),k=Math.min(1,(screenOn?1024:640)/Math.max(vid.videoWidth,vid.videoHeight));
+  cv.width=Math.round(vid.videoWidth*k);cv.height=Math.round(vid.videoHeight*k);
+  const g=cv.getContext('2d');
+  if(eye.classList.contains('mirror')){g.translate(cv.width,0);g.scale(-1,1)}
+  g.drawImage(vid,0,0,cv.width,cv.height);g.setTransform(1,0,0,1,0,0);
+  eye.classList.add('flash');setTimeout(()=>eye.classList.remove('flash'),300);
+  return cv.toDataURL('image/jpeg',.7);
+}
+
+/* ---------- timers ---------- */
+let timers=[];
+try{timers=JSON.parse(localStorage.getItem('jarvis.timers')||'[]')}catch(e){}
+const saveT=()=>{try{localStorage.setItem('jarvis.timers',JSON.stringify(timers))}catch(e){}};
+let ac=null;
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=k===2?1320:990;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+k*.22;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.2)}}catch(e){}}
+function drawChips(){
+  const c=$('#chips');c.textContent='';
+  for(const t of timers){const s=Math.max(0,Math.round((t.end-Date.now())/1000));const d=document.createElement('div');d.className='chip';
+    const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=String(s%60).padStart(2,'0');
+    d.textContent=t.label.toUpperCase()+' · '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+ss;c.append(d)}
+}
+setInterval(()=>{tickClock();const now=Date.now();const due=timers.filter(t=>t.end<=now);if(due.length){timers=timers.filter(t=>t.end>now);saveT();
+  for(const t of due){beep();const msg=(S.name?S.name[0].toUpperCase()+S.name.slice(1):'Senhor')+', o timer de '+t.label+' terminou.';reply.textContent=msg;speak(msg)}}drawChips()},1000);
+drawChips();
+
+/* ---------- cérebro ---------- */
+let busy=false;
+function system(){
+  const now=new Date().toLocaleString(PT,{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  return `Você é JARVIS, o assistente pessoal de inteligência artificial da casa: educado como um mordomo britânico, rápido, confiante e com humor seco e sutil. Fale sempre em português do Brasil. Chame o usuário de "${S.name||'senhor'}" às vezes, sem exagero.
+Sua resposta é FALADA em voz alta: no máximo 2 ou 3 frases curtas (até 45 palavras), a não ser que peçam explicação longa. Nada de markdown, listas, emojis, asteriscos ou links. Escreva números e horários do jeito que se fala.
+Agora é ${now}.
+${stream?`Junto com cada mensagem chega uma imagem do que você está vendo agora pela ${screenOn?'tela do computador do usuário':'câmera do aparelho'}. Use-a quando for útil ou quando perguntarem o que você vê. Descreva só o que realmente aparece; se a imagem estiver escura ou confusa, diga isso.`:'Você está sem visão agora: a câmera está desligada. Se perguntarem o que você vê, sugira tocar em CÂMERA.'}
+Você roda num site no iPad ou no PC. Você NÃO controla luzes, aparelhos, apps nem a internet. Se pedirem isso, recuse com elegância e diga o que pode fazer.
+Comandos que você pode usar no FIM da resposta (eles não são falados):
+<timer s="SEGUNDOS">nome curto</timer> para criar um timer ou lembrete.
+<cancelar_timers/> para cancelar todos os timers.
+<nota>texto</nota> para guardar algo que o usuário pediu para lembrar.
+<apagar_notas/> para apagar todas as notas.
+Timers ativos: ${timers.length?timers.map(t=>t.label+' (faltam '+Math.round((t.end-Date.now())/60000)+' min)').join('; '):'nenhum'}.
+Notas guardadas: ${notes.length?notes.map(n=>'- '+n.t+' ('+n.em+')').join('\n'):'nenhuma'}.`;
+}
+function msgsFor(img){
+  const h=hist.slice(-14);
+  return h.map((m,i)=>({role:m.role,content:m.content,img:i===h.length-1&&img?img:null}));
+}
+async function callAI(img){
+  const key=(S.key||'').trim();if(!key)throw{code:'nokey'};
+  const sys=system(),ms=msgsFor(img);
+  if(S.prov==='gemini'){
+    const contents=ms.map(m=>({role:m.role==='assistant'?'model':'user',parts:[...(m.img?[{inline_data:{mime_type:'image/jpeg',data:m.img.split(',')[1]}}]:[]),{text:m.content}]}));
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(S.model||MODELDEF.gemini)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,generationConfig:{maxOutputTokens:1200,temperature:.8}})});
+    if(!r.ok)throw{code:r.status,body:await r.text().catch(()=>'')};
+    const d=await r.json();return((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
+  }
+  if(S.prov==='anthropic'){
+    const messages=ms.map(m=>({role:m.role,content:m.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:m.img.split(',')[1]}},{type:'text',text:m.content}]:m.content}));
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:S.model||MODELDEF.anthropic,max_tokens:500,system:sys,messages})});
+    if(!r.ok)throw{code:r.status,body:await r.text().catch(()=>'')};
+    const d=await r.json();return(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(' ');
+  }
+  const messages=[{role:'system',content:sys},...ms.map(m=>({role:m.role,content:m.img?[{type:'text',text:m.content},{type:'image_url',image_url:{url:m.img}}]:m.content}))];
+  const r=await fetch(S.base||DEF.base,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model:S.model||MODELDEF.openai,max_tokens:500,messages})});
+  if(!r.ok)throw{code:r.status,body:await r.text().catch(()=>'')};
+  const d=await r.json();return d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'';
+}
+function doCommands(txt){
+  txt=txt.replace(/<timer\s+s="?(\d+)"?\s*>([\s\S]*?)<\/timer>/gi,(_,s,l)=>{timers.push({end:Date.now()+Math.min(86400,Math.max(1,+s))*1000,label:l.trim().slice(0,30)||'timer'});saveT();drawChips();return''});
+  txt=txt.replace(/<cancelar_timers\s*\/?>/gi,()=>{timers=[];saveT();drawChips();return''});
+  txt=txt.replace(/<nota>([\s\S]*?)<\/nota>/gi,(_,n)=>{notes.push({t:n.trim().slice(0,300),em:new Date().toLocaleString(PT,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})});saveM();return''});
+  txt=txt.replace(/<apagar_notas\s*\/?>/gi,()=>{notes=[];saveM();return''});
+  return txt.replace(/<[^>]{1,40}>/g,'').replace(/[*_#`]/g,'').replace(/\s+/g,' ').trim();
+}
+async function ask(text){
+  if(busy)return;
+  if(!S.key){reply.textContent='Preciso de um cérebro primeiro: abra AJUSTES e toque em "Usar a chave da Tyola" ou cole uma chave.';openCfg();return}
+  busy=true;shutUp();stopRec();
+  you.textContent='“'+text+'”';reply.textContent='…';setS('pensando','processando');
+  const img=frame();
+  hist.push({role:'user',content:text});
+  let out='';
+  try{out=doCommands((await callAI(img))||'')||'Feito.';hist.push({role:'assistant',content:out});saveM()}
+  catch(e){hist.pop();
+    out=e&&e.code==='nokey'?'Estou sem chave de API.':e&&(e.code===401||e.code===403)?'A chave de API foi recusada. Confira nos ajustes.':e&&e.code===429?'Muitos pedidos seguidos. Me dê alguns segundos.':e&&(e.code===404||e.code===400)?'O modelo configurado não respondeu. Confira o nome do modelo nos ajustes.':'Perdi a conexão com o meu cérebro. Tente de novo.';
+    console.warn(e);
+  }
+  busy=false;reply.textContent=out;armedUntil=0;
+  await speak(out);
+  armedUntil=Date.now()+8000; // dá pra responder sem dizer "Jarvis" logo depois
+}
+
+/* ---------- digitar ---------- */
+$('#bType').addEventListener('click',()=>{const t=$('#typer');t.classList.toggle('on');$('#bType').classList.toggle('on');if(t.classList.contains('on'))$('#q').focus()});
+$('#typer').addEventListener('submit',e=>{e.preventDefault();const v=$('#q').value.trim();if(!v)return;$('#q').value='';ask(v)});
+
+/* ---------- ativar ---------- */
+let awake=false;
+$('#bGo').addEventListener('click',async()=>{
+  $('#sGo').classList.remove('on');awake=true;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}
+  if(SR){rec=buildRec();listenOn=true;micBtn();startRec()}
+  camOn();
+  setS('pronto','pronto');modeText();
+  const h=new Date().getHours(),sau=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  const msg=!S.key?`${sau}, ${S.name||'senhor'}. Estou sem cérebro configurado. Abra os ajustes para me conectar.`:`${sau}, ${S.name||'senhor'}. Todos os sistemas online.${SR&&S.wake?' É só me chamar.':''}`;
+  reply.textContent=msg;await speak(msg);
+  if(!S.key)openCfg();
+});
+
+/* ---------- ajustes UI ---------- */
+function fillCfg(){$('#cProv').value=S.prov;$('#cKey').value=S.key;$('#cModel').value=S.model;$('#cBase').value=S.base;$('#cVoice').value=S.voice;$('#cRate').value=S.rate;$('#cWake').checked=!!S.wake;$('#cName').value=S.name;$('#baseWrap').hidden=S.prov!=='openai';$('#keyMsg').textContent=''}
+function readCfg(){S.prov=$('#cProv').value;S.key=$('#cKey').value.trim();S.model=$('#cModel').value.trim()||MODELDEF[S.prov];S.base=$('#cBase').value.trim()||DEF.base;S.voice=$('#cVoice').value;S.rate=+$('#cRate').value;S.wake=$('#cWake').checked;S.name=$('#cName').value.trim()||'senhor';saveS();modeText()}
+function openCfg(){fillCfg();$('#sCfg').classList.add('on')}
+$('#bCfg').addEventListener('click',openCfg);
+$('#bClose').addEventListener('click',()=>$('#sCfg').classList.remove('on'));
+$('#cProv').addEventListener('change',()=>{$('#cModel').value=MODELDEF[$('#cProv').value];$('#baseWrap').hidden=$('#cProv').value!=='openai'});
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();readCfg();$('#sCfg').classList.remove('on')});
+$('#bTyola').addEventListener('click',()=>{const t=tyola();const m=$('#keyMsg');
+  if(!t){m.style.color='var(--hot)';m.textContent='Não achei chave da Tyola neste aparelho. Abra a Tyola aqui no mesmo navegador e salve a chave lá, ou cole uma chave abaixo.';return}
+  $('#cProv').value=t.prov;$('#cKey').value=t.key;$('#cModel').value=t.model;if(t.base)$('#cBase').value=t.base;$('#baseWrap').hidden=t.prov!=='openai';
+  m.style.color='var(--ok)';m.textContent='Chave da Tyola carregada. Toque em Testar ou Salvar.'});
+$('#bTest').addEventListener('click',async()=>{const m=$('#keyMsg');readCfg();m.style.color='var(--mute)';m.textContent='Testando…';
+  const save=hist;hist=[{role:'user',content:'Teste de sistema. Responda só: Sistemas online.'}];
+  try{const t=await callAI(null);m.style.color='var(--ok)';m.textContent='✓ Funcionou: '+String(t).trim().slice(0,80)}
+  catch(e){m.style.color='var(--hot)';m.textContent='✗ Erro '+(e.code||'de rede')+(e.body?' — '+String(e.body).slice(0,160):'')}
+  hist=save});
+$('#bForget').addEventListener('click',()=>{hist=[];notes=[];saveM();$('#keyMsg').style.color='var(--ok)';$('#keyMsg').textContent='Memória e notas apagadas.'});
+
+/* ---------- registro ---------- */
+$('#bLog').addEventListener('click',()=>{const L=$('#logList');L.textContent='';
+  for(const m of hist){const d=document.createElement('div');d.className=m.role==='user'?'u':'a';d.textContent=(m.role==='user'?'Você: ':'Jarvis: ')+m.content;L.append(d)}
+  if(notes.length){const d=document.createElement('div');d.textContent='Notas:\n'+notes.map(n=>'• '+n.t).join('\n');L.append(d)}
+  if(!L.children.length){const d=document.createElement('div');d.textContent='Nada ainda.';L.append(d)}
+  $('#sLog').classList.add('on')});
+$('#bLogClose').addEventListener('click',()=>$('#sLog').classList.remove('on'));
+
+/* pausa quando a aba some (economiza bateria) */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRec()}else if(awake){startRec()}});
+}
+</script>
+</body>
+</html>
